@@ -1,5 +1,9 @@
 # Version descriptions
 
+## master
+
+- sort children inside a family: left to right for oldest to youngest
+
 ## 26.8
 
 - Maintenance release with up to date dependencies

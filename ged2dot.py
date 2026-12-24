@@ -356,6 +356,7 @@ class Family(Node):
             child = graph_find(graph, child_id)
             assert child
             self.child_list.append(cast("Individual", child))
+        self.child_list.sort(key=lambda child: (not child.get_config().get_birth(), child.get_config().get_birth()))
 
     def get_neighbours(self, direction: str) -> List[Node]:
         ret: List[Node] = []
@@ -624,8 +625,7 @@ class DotExport:
             label = table_start + "<tr><td><img src=\"" + image_path + "\"/></td></tr></table>"
             if node.get_marr():
                 label = node.get_marr()
-            # Make sure family -> children edges appear left-to-right in the same order in which
-            # they are defined in the input.
+            # Make sure family -> children edges appear left-to-right in birth-year order.
             attrs = "shape=circle, margin=\"0,0\", label=<" + label + ">, ordering=out"
             stream.write(to_bytes(node.get_identifier() + " [" + attrs + "];\n"))
         stream.write(to_bytes("\n"))
@@ -652,6 +652,9 @@ class DotExport:
 
             for child in family.child_list:
                 stream.write(to_bytes(family.get_identifier() + " -> " + child.get_identifier() + " [dir=none];\n"))
+            for older, younger in zip(family.child_list, family.child_list[1:]):
+                stream.write(to_bytes(older.get_identifier() + " -> " + younger.get_identifier()
+                                      + " [style=invis, minlen=0];\n"))
 
     def store(self, subgraph: List[Node], config: Dict[str, str]) -> None:
         """Exports subgraph to a graphviz path."""
