@@ -6,7 +6,7 @@
 
 """The test_ged2dot module covers the ged2dot module."""
 
-from typing import Dict
+from typing import Dict, Tuple
 import io
 import os
 import unittest
@@ -16,6 +16,22 @@ import xml.etree.ElementTree as ET
 import pygraphviz  # type: ignore
 
 import ged2dot
+
+
+def get_family_label_position(dot: str, family_id: str) -> Tuple[str, ET.Element]:
+    """Returns the ellipse center and label text element of a family node."""
+    graph = pygraphviz.AGraph(string=dot)
+    root = ET.fromstring(graph.draw(prog="dot", format="svg"))
+    ns = {"svg": "http://www.w3.org/2000/svg"}
+    for group in root.findall(".//svg:g", ns):
+        title = group.find("svg:title", ns)
+        if title is not None and title.text == family_id:
+            ellipse = group.find("svg:ellipse", ns)
+            text = group.find("svg:text", ns)
+            assert ellipse is not None
+            assert text is not None
+            return ellipse.attrib["cx"], text
+    raise ValueError("Missing family node: " + family_id)
 
 
 class TestIndividual(unittest.TestCase):
@@ -111,15 +127,15 @@ class TestFamily(unittest.TestCase):
             "0 @P1@ INDI",
             "1 NAME Oldest /A/",
             "1 BIRT",
-            "2 DATE 5 Nov 2014",
+            "2 DATE 1 Jan 2000",
             "0 @P2@ INDI",
             "1 NAME Middle /A/",
             "1 BIRT",
-            "2 DATE 5 Jan 2017",
+            "2 DATE 1 Jan 2001",
             "0 @P3@ INDI",
             "1 NAME Youngest /A/",
             "1 BIRT",
-            "2 DATE 11 Dec 2019",
+            "2 DATE 1 Jan 2002",
             "0 @P4@ INDI",
             "1 NAME Undated /A/",
             "0 TRLR",
@@ -601,6 +617,10 @@ class TestMain2(unittest.TestCase):
         subgraph = ged2dot.bfs(root_family, config)
         exporter = ged2dot.DotExport()
         exporter.store(subgraph, config)
+        with open(config["output"], "r", encoding="utf-8") as dot_stream:
+            cx, text = get_family_label_position(dot_stream.read(), "F1")
+        self.assertEqual(text.attrib["text-anchor"], "middle")
+        self.assertEqual(text.attrib["x"], cx)
 
     def test_fam_no_marr(self) -> None:
         """Tests handling of marriage node when it has no date."""

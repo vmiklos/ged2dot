@@ -3,6 +3,7 @@
 ## master
 
 - sort children inside a family: left to right for oldest to youngest
+- marriage label: center the year text
 
 ## 26.8
 
