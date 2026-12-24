@@ -100,6 +100,52 @@ class TestFamily(unittest.TestCase):
         # Make sure that this doesn't loop.
         self.assertNotEqual(str(family), "")
 
+    def test_child_order_by_birth_year(self) -> None:
+        """Tests that children are sorted by birth year, oldest first, undated last."""
+        gedcom = "\n".join([
+            "0 @F1@ FAM",
+            "1 CHIL @P3@",
+            "1 CHIL @P1@",
+            "1 CHIL @P4@",
+            "1 CHIL @P2@",
+            "0 @P1@ INDI",
+            "1 NAME Oldest /A/",
+            "1 BIRT",
+            "2 DATE 5 Nov 2014",
+            "0 @P2@ INDI",
+            "1 NAME Middle /A/",
+            "1 BIRT",
+            "2 DATE 5 Jan 2017",
+            "0 @P3@ INDI",
+            "1 NAME Youngest /A/",
+            "1 BIRT",
+            "2 DATE 11 Dec 2019",
+            "0 @P4@ INDI",
+            "1 NAME Undated /A/",
+            "0 TRLR",
+        ]).encode("utf-8")
+        importer = ged2dot.GedcomImport()
+        model = importer.tokenize_from_stream(io.BytesIO(gedcom))
+        for node in model:
+            node.resolve(model)
+        family = ged2dot.graph_find(model, "F1")
+        assert isinstance(family, ged2dot.Family)
+        self.assertEqual([child.get_identifier() for child in family.child_list],
+                         ["P1", "P2", "P3", "P4"])
+
+        exporter = ged2dot.DotExport()
+        stream = io.BytesIO()
+        exporter.store_to_stream(model, stream, {"output": "-"})
+        dot = stream.getvalue().decode("utf-8")
+        dot_graph = pygraphviz.AGraph(string=dot)
+        self.assertEqual([tuple(edge) for edge in dot_graph.out_edges("F1")],
+                         [("F1", "P1"), ("F1", "P2"), ("F1", "P3"), ("F1", "P4")])
+        for older, younger in [("P1", "P2"), ("P2", "P3"), ("P3", "P4")]:
+            edge = dot_graph.get_edge(older, younger)
+            assert edge is not None
+            self.assertEqual(edge.attr["style"], "invis")
+            self.assertEqual(edge.attr["minlen"], "0")
+
 
 class TestGedcomImport(unittest.TestCase):
     """Tests GedcomImport."""
