@@ -622,11 +622,11 @@ class DotExport:
             # output.
             table_start = "<table border=\"0\" cellborder=\"0\" width=\"32px\" height=\"23px\">"
 
-            label = table_start + "<tr><td><img src=\"" + image_path + "\"/></td></tr></table>"
+            label = "<" + table_start + "<tr><td><img src=\"" + image_path + "\"/></td></tr></table>>"
             if node.get_marr():
-                label = node.get_marr()
+                label = "\"" + node.get_marr() + "\""
             # Make sure family -> children edges appear left-to-right in birth-year order.
-            attrs = "shape=circle, margin=\"0,0\", label=<" + label + ">, ordering=out"
+            attrs = "shape=circle, margin=\"0,0\", label=" + label + ", ordering=out"
             stream.write(to_bytes(node.get_identifier() + " [" + attrs + "];\n"))
         stream.write(to_bytes("\n"))
 
